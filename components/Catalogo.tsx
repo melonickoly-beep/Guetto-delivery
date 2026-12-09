@@ -10,6 +10,7 @@ import { COPOS_COM_CANUDO_ID, COPOS_POR_COMBO } from "@/lib/estoque-combos";
 import { criarConfirmacao, recuperarConfirmacao, mensagemRecuperada, type PedidoConfirmado } from "@/lib/confirmacao-pedido";
 import { fetchComTimeout } from "@/lib/rede";
 import { obterTentativaPedido, iniciarTentativaNovaCompra, confirmarTentativaPedido, type TentativaPedido } from "@/lib/tentativa-pedido";
+import { diaSemEntrega } from "@/lib/site-config";
 
 import Image from "next/image";
 import { ehImperioUltra, subtotalCerveja } from "@/lib/preco-cervejas";
@@ -396,6 +397,7 @@ export default function Catalogo({
   horarioAbertura,
   horarioFechamento,
   somenteRetiradaConfigurada,
+  diasSemEntrega,
   categoriasMaisVendidas = [],
 }: {
   categorias: Categoria[];
@@ -404,6 +406,7 @@ export default function Catalogo({
   horarioAbertura: string;
   horarioFechamento: string;
   somenteRetiradaConfigurada: boolean;
+  diasSemEntrega: string[];
   categoriasMaisVendidas?: string[];
 }) {
   const caixaImperioUltra = produtos.find(p => ehImperioUltra(p) && p.unidades_por_venda === 12);
@@ -784,12 +787,8 @@ export default function Catalogo({
     (total, item) => total + calcularSubtotalItem(item),
     0
   );
-  const tercaFeira =
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: "America/Sao_Paulo",
-      weekday: "short",
-    }).format(agora) === "Tue";
-  const somenteRetiradaHoje = somenteRetiradaConfigurada || tercaFeira;
+  const somenteRetiradaHoje =
+    somenteRetiradaConfigurada || diaSemEntrega(agora, diasSemEntrega);
 
   useEffect(() => {
     if (!somenteRetiradaHoje) return;

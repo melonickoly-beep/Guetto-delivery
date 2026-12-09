@@ -12,6 +12,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { imprimirEFecharJanela } from "@/lib/imprimir-janela";
+import { normalizarDiasSemEntrega } from "@/lib/site-config";
 
 type Categoria = {
   id: string;
@@ -180,6 +181,9 @@ export default function AdminPage() {
   const [horarioFechamento, setHorarioFechamento] = useState("");
   const [somenteRetirada, setSomenteRetirada] = useState(false);
   const [salvandoHorario, setSalvandoHorario] = useState(false);
+  const [diasSemEntrega, setDiasSemEntrega] = useState<string[]>([]);
+  const [novaDataSemEntrega, setNovaDataSemEntrega] = useState("");
+  const [salvandoDiasSemEntrega, setSalvandoDiasSemEntrega] = useState(false);
 
   useEffect(() => {
     const desbloqueado =
@@ -1272,6 +1276,7 @@ export default function AdminPage() {
         "horario_abertura",
         "horario_fechamento",
         "somente_retirada",
+        "dias_sem_entrega",
       ]);
 
     if (error) return;
@@ -1281,6 +1286,46 @@ export default function AdminPage() {
       data?.find((configuracao) => configuracao.chave === "somente_retirada")
         ?.valor === "true"
     );
+    setDiasSemEntrega(
+      normalizarDiasSemEntrega(
+        data?.find((configuracao) => configuracao.chave === "dias_sem_entrega")
+          ?.valor
+      )
+    );
+  }
+
+  async function salvarDiasSemEntrega(novosDias: string[]) {
+    const datasNormalizadas = normalizarDiasSemEntrega(novosDias);
+    setSalvandoDiasSemEntrega(true);
+    const { error } = await supabase.from("configuracoes").upsert({
+      chave: "dias_sem_entrega",
+      valor: JSON.stringify(datasNormalizadas),
+    });
+    setSalvandoDiasSemEntrega(false);
+
+    if (error) {
+      alert(error.message);
+      return false;
+    }
+
+    setDiasSemEntrega(datasNormalizadas);
+    return true;
+  }
+
+  async function adicionarDataSemEntrega() {
+    if (!novaDataSemEntrega || diasSemEntrega.includes(novaDataSemEntrega)) {
+      return;
+    }
+
+    const salvo = await salvarDiasSemEntrega([
+      ...diasSemEntrega,
+      novaDataSemEntrega,
+    ]);
+    if (salvo) setNovaDataSemEntrega("");
+  }
+
+  async function removerDataSemEntrega(data: string) {
+    await salvarDiasSemEntrega(diasSemEntrega.filter((dia) => dia !== data));
   }
 
   async function salvarHorarioAtendimento() {
@@ -2122,6 +2167,11 @@ export default function AdminPage() {
           </summary>
           <div className="border-t border-zinc-800 p-6">
           <p className="mt-1 text-zinc-400">Fora deste intervalo, o catálogo bloqueia novos pedidos automaticamente.</p>
+          <p className="mt-2 text-sm text-zinc-300">
+            Em dezembro de 2026, o delivery funciona todos os dias dentro do
+            horário. Nos outros meses, a terça-feira continua sem delivery
+            automaticamente. Use a lista abaixo para fechar datas específicas.
+          </p>
           <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-yellow-400/40 bg-yellow-400/10 p-4">
             <input
               type="checkbox"
@@ -2136,8 +2186,6 @@ export default function AdminPage() {
               <span className="text-sm text-zinc-300">
                 Bloqueia todos os pedidos pelo site e deixa o cardápio apenas
                 para consulta. As compras são feitas presencialmente na loja.
-                Às terças-feiras isso acontece automaticamente, mesmo com esta
-                opção desmarcada.
               </span>
             </span>
           </label>
@@ -2153,6 +2201,66 @@ export default function AdminPage() {
             <button type="button" onClick={salvarHorarioAtendimento} disabled={salvandoHorario} className="rounded-lg bg-yellow-400 px-5 py-3 font-bold text-black hover:bg-yellow-300 disabled:opacity-60">
               {salvandoHorario ? "Salvando..." : "Salvar horário"}
             </button>
+          </div>
+          <div className="mt-8 border-t border-zinc-800 pt-6">
+            <h3 className="text-lg font-bold text-yellow-300">Dias sem entrega</h3>
+            <p className="mt-1 text-sm text-zinc-400">
+              Adicione as datas em que não haverá delivery. Elas ficam salvas e
+              bloqueiam pedidos mesmo durante dezembro.
+            </p>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+              <label className="flex flex-col gap-2">
+                <span className="text-sm text-zinc-300">Data sem delivery</span>
+                <input
+                  type="date"
+                  value={novaDataSemEntrega}
+                  onChange={(event) => setNovaDataSemEntrega(event.target.value)}
+                  className="rounded-lg bg-zinc-800 p-3"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => void adicionarDataSemEntrega()}
+                disabled={
+                  salvandoDiasSemEntrega ||
+                  !novaDataSemEntrega ||
+                  diasSemEntrega.includes(novaDataSemEntrega)
+                }
+                className="rounded-lg bg-yellow-400 px-5 py-3 font-bold text-black hover:bg-yellow-300 disabled:opacity-60"
+              >
+                {salvandoDiasSemEntrega ? "Salvando..." : "Adicionar data"}
+              </button>
+            </div>
+            {diasSemEntrega.length > 0 ? (
+              <ul className="mt-4 space-y-2">
+                {diasSemEntrega.map((data) => (
+                  <li
+                    key={data}
+                    className="flex items-center justify-between gap-3 rounded-lg bg-zinc-800 px-4 py-3"
+                  >
+                    <span>
+                      {new Date(`${data}T00:00:00.000Z`).toLocaleDateString(
+                        "pt-BR",
+                        { timeZone: "UTC" }
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void removerDataSemEntrega(data)}
+                      disabled={salvandoDiasSemEntrega}
+                      className="rounded-md border border-zinc-600 px-3 py-1 text-sm font-bold hover:bg-zinc-700 disabled:opacity-60"
+                      aria-label={`Remover ${data} dos dias sem entrega`}
+                    >
+                      Remover
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-4 text-sm text-zinc-500">
+                Nenhum dia sem entrega cadastrado.
+              </p>
+            )}
           </div>
           </div>
         </details>

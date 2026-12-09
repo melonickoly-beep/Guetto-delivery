@@ -36,6 +36,28 @@ async function executarPATCH(
   );
 
   if (error) {
+    const mensagem = error.message || "";
+    const conflitoDePedido =
+      mensagem.startsWith("Estoque insuficiente") ||
+      mensagem.startsWith("Produto indisponível") ||
+      mensagem === "Coloque o pedido em preparo antes de avançar" ||
+      mensagem === "Pedido em preparo não pode voltar para novo";
+
+    if (conflitoDePedido) {
+      return NextResponse.json({ error: mensagem }, { status: 409 });
+    }
+
+    if (mensagem === "Pedido não encontrado") {
+      return NextResponse.json({ error: mensagem }, { status: 404 });
+    }
+
+    if (mensagem === "Status inválido") {
+      return NextResponse.json({ error: mensagem }, { status: 400 });
+    }
+
+    console.error(
+      JSON.stringify({ evento: "painel_patch_rpc", code: error.code ?? "unknown" })
+    );
     return NextResponse.json(
       { error: error.message || "Não foi possível atualizar o pedido." },
       { status: 500 }
