@@ -37,7 +37,11 @@ export async function POST(request: Request) {
     // falhas das operações continuam alertadas nas próprias rotas do servidor.
     // Imagens e recursos genéricos de abas antigas permanecem nos logs.
     // Scripts e CSS essenciais recebem um tipo próprio no monitor atualizado.
-    if (dados.tipo !== "painel" && dados.tipo !== "recurso") {
+    if (
+      dados.tipo !== "painel" &&
+      dados.tipo !== "recurso" &&
+      dados.tipo !== "pedido_rede"
+    ) {
       alertarErroCritico("cliente_" + dados.tipo, dados.status);
     }
     console.error(JSON.stringify({ evento: "erro_cliente", horario: new Date().toISOString(), ...dados }));

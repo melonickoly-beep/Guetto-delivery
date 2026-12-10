@@ -14,7 +14,11 @@ import {
   type CidadeEntrega,
 } from "@/lib/pedido-minimo";
 import { registrarPedidoNoResumo } from "@/lib/resumo-sorteio";
-import { siteEmManutencao } from "@/lib/site-config";
+import {
+  diaSemEntrega,
+  normalizarDiasSemEntrega,
+  siteEmManutencao,
+} from "@/lib/site-config";
 import { COMPONENTES_COMBO_SMIRNOFF, ehComboSmirnoff } from "@/lib/combo-smirnoff";
 import { COPOS_COM_CANUDO_ID, COPOS_POR_COMBO } from "@/lib/estoque-combos";
 import { createHash } from "node:crypto";
@@ -92,17 +96,13 @@ async function executarPOST(request: Request) {
           body?.tipo_atendimento === "retirada"
         ? body.tipo_atendimento
         : "";
-  const tercaFeira =
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: "America/Sao_Paulo",
-      weekday: "short",
-    }).format(new Date()) === "Tue";
-  const { data: configuracaoRetirada, error: erroConfiguracaoRetirada } =
-    await supabaseAdmin
-      .from("configuracoes")
-      .select("valor")
-      .eq("chave", "somente_retirada")
-      .maybeSingle();
+  const {
+    data: configuracoesAtendimento,
+    error: erroConfiguracaoRetirada,
+  } = await supabaseAdmin
+    .from("configuracoes")
+    .select("chave,valor")
+    .in("chave", ["somente_retirada", "dias_sem_entrega"]);
 
   if (erroConfiguracaoRetirada) {
     return NextResponse.json(
@@ -112,7 +112,17 @@ async function executarPOST(request: Request) {
   }
 
   const somenteRetiradaHoje =
-    tercaFeira || configuracaoRetirada?.valor === "true";
+    configuracoesAtendimento?.find(
+      (configuracao) => configuracao.chave === "somente_retirada"
+    )?.valor === "true" ||
+    diaSemEntrega(
+      new Date(),
+      normalizarDiasSemEntrega(
+        configuracoesAtendimento?.find(
+          (configuracao) => configuracao.chave === "dias_sem_entrega"
+        )?.valor
+      )
+    );
 
   if (!tipoAtendimento) {
     return NextResponse.json(

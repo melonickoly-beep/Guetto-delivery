@@ -6,7 +6,13 @@ import Link from "next/link";
 import Catalogo from "@/components/Catalogo";
 import AvisoReajuste from "@/components/AvisoReajuste";
 import Manutencao from "@/components/Manutencao";
-import { SITE_EM_MANUTENCAO, siteEmManutencao, horarioAberturaDoDia } from "@/lib/site-config";
+import {
+  SITE_EM_MANUTENCAO,
+  siteEmManutencao,
+  horarioAberturaDoDia,
+  normalizarDiasSemEntrega,
+  diaSemEntrega,
+} from "@/lib/site-config";
 import MonitorManutencao from "@/components/MonitorManutencao";
 import { supabase } from "@/lib/supabase";
 import { obterProdutosMaisVendidosDaSemana } from "@/lib/resumo-sorteio";
@@ -59,6 +65,7 @@ export default async function Home() {
         "horario_abertura",
         "horario_fechamento",
         "somente_retirada",
+        "dias_sem_entrega",
         "detalhes_essencias",
       ]),
     obterRankingVitrine().catch(() => { alertarErroCritico("catalogo_ranking"); return []; }),
@@ -107,12 +114,11 @@ export default async function Home() {
   const tempoEntrega = Number(configuracao.get("tempo_entrega")) || 20;
   const somenteRetiradaConfigurada =
     configuracao.get("somente_retirada") === "true";
-  const tercaFeira =
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: "America/Sao_Paulo",
-      weekday: "short",
-    }).format(new Date()) === "Tue";
-  const somenteRetiradaHoje = somenteRetiradaConfigurada || tercaFeira;
+  const diasSemEntrega = normalizarDiasSemEntrega(
+    configuracao.get("dias_sem_entrega")
+  );
+  const somenteRetiradaHoje =
+    somenteRetiradaConfigurada || diaSemEntrega(new Date(), diasSemEntrega);
 
   return (
     <MonitorManutencao ativoInicial={false}>
@@ -159,6 +165,7 @@ export default async function Home() {
         horarioAbertura={configuracao.get("horario_abertura") ?? ""}
         horarioFechamento={configuracao.get("horario_fechamento") ?? ""}
         somenteRetiradaConfigurada={somenteRetiradaConfigurada}
+        diasSemEntrega={diasSemEntrega}
         categoriasMaisVendidas={categoriasMaisVendidas}
       />
 
