@@ -70,6 +70,7 @@ type Produto = {
   grupo_estoque: string | null;
   unidades_por_venda: number | null;
   estoque_unidades: number | null;
+  promocao?: boolean;
   mais_vendido?: boolean;
   posicao_mais_vendido?: number | null;
   estoque_opcoes?: Record<string, number> | null;
@@ -2115,6 +2116,11 @@ export default function Catalogo({
                   </span>
                 </div>
                 <div className="flex flex-1 flex-col p-3 sm:p-5">
+                  {produto.promocao && (
+                    <span className="mb-2 w-fit rounded-md border border-red-500/60 bg-red-500/10 px-2 py-1 text-[11px] font-black uppercase tracking-wide text-red-400">
+                      PROMOÇÃO
+                    </span>
+                  )}
                   <h3 className={`min-h-15 text-sm font-bold sm:min-h-21 sm:text-xl ${categoriaProduto === "Cervejas" ? "" : "line-clamp-3"}`}>
                     {formatarNomeProduto(produto.nome)}
                   </h3>
