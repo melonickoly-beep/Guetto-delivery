@@ -1,6 +1,6 @@
 import { alertarErroCritico } from "@/lib/alertas";
 import { dividirCervejaEmEmbalagens, subtotalCerveja } from "@/lib/preco-cervejas";
-import { ehSedaZomoPromocional, subtotalSedaZomo } from "@/lib/preco-sedas";
+import { subtotalSedaZomo } from "@/lib/preco-sedas";
 import { subtotalBeats } from "@/lib/preco-beats";
 import { subtotalChocolateBis } from "@/lib/preco-bis";
 import { NextResponse } from "next/server";
@@ -296,10 +296,10 @@ async function executarPOST(request: Request) {
     const quantidade = Number(item.quantidade);
     const subtotal =
       subtotalBeats(contextoPrecos, indice) ??
-      subtotalChocolateBis(contextoBis, indice) ?? (ehSedaZomoPromocional(produto.nome)
-        ? subtotalSedaZomo(quantidade, Number(produto.preco))
-        : subtotalCerveja(produto, quantidade, produtos ?? [], categoriasPorId.get(produto.categoria_id) ?? "",
-          { itens: contextoPrecos, indice }));
+      subtotalChocolateBis(contextoBis, indice) ??
+      subtotalSedaZomo(contextoPrecos, indice) ??
+      subtotalCerveja(produto, quantidade, produtos ?? [], categoriasPorId.get(produto.categoria_id) ?? "",
+        { itens: contextoPrecos, indice });
 
     return [
       {

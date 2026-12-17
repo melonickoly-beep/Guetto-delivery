@@ -15,7 +15,7 @@ import { diaSemEntrega } from "@/lib/site-config";
 
 import Image from "next/image";
 import { ehImperioUltra, subtotalCerveja } from "@/lib/preco-cervejas";
-import { ehSedaZomoPromocional, subtotalSedaZomo } from "@/lib/preco-sedas";
+import { sedasPorTrio, subtotalSedaZomo } from "@/lib/preco-sedas";
 import { saboresBeats, subtotalBeats } from "@/lib/preco-beats";
 import { ehChocolateBis, subtotalChocolateBis } from "@/lib/preco-bis";
 import Link from "next/link";
@@ -418,9 +418,8 @@ export default function Catalogo({
     if (beats !== null) return beats;
     const subtotalBis = subtotalChocolateBis(carrinho, carrinho.indexOf(item));
     if (subtotalBis !== null) return subtotalBis;
-    if (ehSedaZomoPromocional(item.nome)) {
-      return subtotalSedaZomo(item.quantidade, item.preco);
-    }
+    const subtotalSeda = subtotalSedaZomo(carrinho, carrinho.indexOf(item));
+    if (subtotalSeda !== null) return subtotalSeda;
     return subtotalCerveja(item, item.quantidade, produtos,
       categorias.find((categoria) => categoria.id === item.categoria_id)?.nome ?? "",
       { itens: carrinho, indice: carrinho.indexOf(item) });
@@ -2160,9 +2159,9 @@ export default function Catalogo({
                           Comprando 3, a unidade sai por R$ 6,00. Misture os sabores!
                         </p>
                       )}
-                      {ehSedaZomoPromocional(produto.nome) && (
+                      {sedasPorTrio.has(produto.id) && (
                         <p className="mt-1 text-xs font-bold text-yellow-300">
-                          Comprando 3, a unidade sai por menos de R$ 3,50.
+                          3 por R$ 10,00. Misture os modelos de R$ 4,00!
                         </p>
                       )}
                       <p className="mt-1 text-[10px] text-zinc-400 sm:text-xs">
