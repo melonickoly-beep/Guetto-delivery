@@ -1,3 +1,9 @@
+const ordemDestaques = new Map([
+  ["b72a8c00-b606-43f0-a593-c516544f43a1", 0],
+  ["b72a8c00-b606-43f0-a593-c516544f43a2", 1],
+  ["b72a8c00-b606-43f0-a593-c516544f43a3", 2],
+]);
+
 type ProdutoVitrine = {
   id: string;
   destaque: boolean;
@@ -28,6 +34,8 @@ export function selecionarVitrineInicial<T extends ProdutoVitrine>(
     })
     .filter((produto) => produto.destaque || produto.mais_vendido)
     .sort((a, b) =>
+      (a.destaque ? ordemDestaques.get(a.id) ?? 3 : 3) -
+      (b.destaque ? ordemDestaques.get(b.id) ?? 3 : 3) ||
       Number(b.destaque) - Number(a.destaque) ||
       (a.posicao_mais_vendido ?? Infinity) - (b.posicao_mais_vendido ?? Infinity)
     )
