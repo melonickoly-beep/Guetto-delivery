@@ -2153,7 +2153,7 @@ export default function Catalogo({
                         <p className="mt-1 text-xs font-bold text-yellow-300">Comprando a caixa com 12, a unidade sai por menos de R$ 5,45</p>
                       )}
                       {saboresBeats.has(produto.id) && (
-                        <p className="mt-1 text-xs font-bold text-yellow-300">6 por R$ 45,00. Misture os sabores de Beats! Avulsas por R$ 8,00.</p>
+                        <p className="mt-1 text-xs font-bold text-yellow-300">A cada 6 Beats, a unidade sai por R$ 7,50. Misture os sabores! 6 por R$ 45,00. Avulsas por R$ 8,00.</p>
                       )}
                       {ehChocolateBis(produto.nome) && (
                         <p className="mt-1 text-xs font-bold text-yellow-300">
