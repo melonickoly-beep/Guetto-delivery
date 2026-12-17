@@ -16,6 +16,7 @@ import { diaSemEntrega } from "@/lib/site-config";
 import Image from "next/image";
 import { ehImperioUltra, subtotalCerveja } from "@/lib/preco-cervejas";
 import { ehSedaZomoPromocional, subtotalSedaZomo } from "@/lib/preco-sedas";
+import { saboresBeats, subtotalBeats } from "@/lib/preco-beats";
 import { ehChocolateBis, subtotalChocolateBis } from "@/lib/preco-bis";
 import Link from "next/link";
 import {
@@ -413,6 +414,8 @@ export default function Catalogo({
 }) {
   const caixaImperioUltra = produtos.find(p => ehImperioUltra(p) && p.unidades_por_venda === 12);
   const calcularSubtotalItem = (item: ItemCarrinho) => {
+    const beats = subtotalBeats(carrinho, carrinho.indexOf(item));
+    if (beats !== null) return beats;
     const subtotalBis = subtotalChocolateBis(carrinho, carrinho.indexOf(item));
     if (subtotalBis !== null) return subtotalBis;
     if (ehSedaZomoPromocional(item.nome)) {
@@ -2148,6 +2151,9 @@ export default function Catalogo({
                       </p>
                       {ehImperioUltra(produto) && caixaImperioUltra && (
                         <p className="mt-1 text-xs font-bold text-yellow-300">Comprando a caixa com 12, a unidade sai por menos de R$ 5,45</p>
+                      )}
+                      {saboresBeats.has(produto.id) && (
+                        <p className="mt-1 text-xs font-bold text-yellow-300">6 por R$ 45,00. Misture os sabores de Beats! Avulsas por R$ 8,00.</p>
                       )}
                       {ehChocolateBis(produto.nome) && (
                         <p className="mt-1 text-xs font-bold text-yellow-300">
