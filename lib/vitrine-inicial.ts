@@ -21,7 +21,7 @@ export function selecionarVitrineInicial<T extends ProdutoVitrine>(
   categoriaCervejasId?: string
 ): T[] {
   const disponiveis = produtos.filter((produto) => estoqueDisponivel(produto) > 0);
-  return disponiveis
+  const vitrine = disponiveis
     .filter((produto) => {
       const nome = produto.nome ?? "";
       const cerveja = (Boolean(categoriaCervejasId) && produto.categoria_id === categoriaCervejasId) || /^cerveja\b/i.test(nome);
@@ -40,4 +40,11 @@ export function selecionarVitrineInicial<T extends ProdutoVitrine>(
       (a.posicao_mais_vendido ?? Infinity) - (b.posicao_mais_vendido ?? Infinity)
     )
     .slice(0, 24);
+
+  const doce = (p: T) => p.destaque && /^(Barra de Chocolate|Caixa de Bombons)\b/i.test(p.nome ?? "");
+  const doces = vitrine.filter(doce);
+  if (!doces.length) return vitrine;
+  const demais = vitrine.filter(p => !doce(p));
+  doces.forEach((produto, i) => demais.splice(4 + i * 4, 0, produto));
+  return demais;
 }
