@@ -1,4 +1,6 @@
 import { alertarErroCritico } from "@/lib/alertas";
+import { categoriasPublicas, instagram, linkCategoria, loja, mapa, origem, slugCategoria } from "@/lib/loja-local";
+import { cache } from "react";
 import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
 import Image from "next/image";
@@ -7,7 +9,6 @@ import Catalogo from "@/components/Catalogo";
 import AvisoReajuste from "@/components/AvisoReajuste";
 import Manutencao from "@/components/Manutencao";
 import {
-  SITE_EM_MANUTENCAO,
   siteEmManutencao,
   horarioAberturaDoDia,
   normalizarDiasSemEntrega,
@@ -26,23 +27,9 @@ const obterRankingVitrine = unstable_cache(
   { revalidate: 300 }
 );
 
-export const metadata: Metadata = SITE_EM_MANUTENCAO
-  ? {
-      title: "Guetto Delivery",
-      description: "Site temporariamente em manutenção.",
-      robots: { index: false, follow: false, nocache: true },
-    }
-  : {
-      title: "Guetto Delivery | Bebidas, conveniência e tabacaria",
-      description:
-        "Peça bebidas, gelo, conveniência e itens de tabacaria pelo Guetto Delivery.",
-    };
+type Props = { params?: Promise<{ categoria?: string | string[] }> };
 
-export default async function Home() {
-  if (siteEmManutencao()) {
-    return <MonitorManutencao ativoInicial={true}><Manutencao /></MonitorManutencao>;
-  }
-
+const carregarCardapio = cache(async () => {
   const [
     { data: categorias, error: erroCategorias },
     { data: produtos, error: erroProdutos },
@@ -75,6 +62,44 @@ export default async function Home() {
     alertarErroCritico("catalogo_carregamento");
     throw new Error("Não foi possível carregar os produtos. Tente novamente.");
   }
+  const secoes = categoriasPublicas(categorias ?? [], produtos ?? []);
+  return { categorias, produtos, configuracoes, produtosMaisVendidos, secoes };
+});
+
+async function vitrine({ params }: Props = {}) {
+  const chave = (await params)?.categoria;
+  const dados = await carregarCardapio();
+  const inicial = dados.secoes.find(c => slugCategoria(c.nome) === chave);
+  return { ...dados, inicial };
+}
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  if (siteEmManutencao()) return {
+    title: "Guetto Delivery", robots: { index: false, follow: false, nocache: true },
+  };
+  const { inicial } = await vitrine(props);
+  if (!inicial && (await props.params)?.categoria) return { robots: { index: false, follow: true } };
+  const nome = inicial?.nome === "Erva para Terere" ? "Erva para tereré" : inicial?.nome;
+  const title = nome ? `${nome} em Paranacity | Guetto Delivery`
+    : "Guetto Delivery | Distribuidora de bebidas em Paranacity";
+  const description = nome
+    ? `Confira a seleção de ${nome.toLowerCase()} da Guetto em Paranacity, PR. Veja preços, disponibilidade e opções de atendimento no cardápio.`
+    : "Cervejas, destilados, combos, vinhos, gelo, carvão, conveniência e tabacaria em Paranacity, PR. Confira o cardápio e os preços da Guetto.";
+  const url = new URL(inicial ? linkCategoria(inicial.nome) : "/", origem);
+  return {
+    title, description, alternates: { canonical: url },
+    openGraph: { title, description, url, locale: "pt_BR", siteName: "Guetto Delivery",
+      type: "website", images: ["/og-guetto-delivery.png"] },
+    twitter: { card: "summary_large_image", title, description, images: ["/og-guetto-delivery.png"] },
+  };
+}
+
+export default async function Home(props: Props) {
+  if (siteEmManutencao()) {
+    return <MonitorManutencao ativoInicial={true}><Manutencao /></MonitorManutencao>;
+  }
+
+  const { categorias, produtos, configuracoes, produtosMaisVendidos, secoes, inicial } = await vitrine(props);
   const configuracao = new Map(
     (configuracoes ?? []).map((item) => [item.chave, item.valor])
   );
@@ -147,7 +172,7 @@ export default async function Home() {
               {somenteRetiradaHoje ? "Catálogo · compras na loja" : "Delivery"}
             </p>
             <h1 className="text-base font-black leading-tight sm:text-xl">
-              Bebidas, conveniência e mais
+              Guetto Delivery em Paranacity
             </h1>
             <p className="mt-0.5 hidden text-xs text-zinc-300 sm:block">
               {somenteRetiradaHoje
@@ -158,7 +183,9 @@ export default async function Home() {
         </div>
       </section>
 
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(loja).replace(/</g, "\\u003c") }} />
       <Catalogo
+        categoriaInicial={inicial?.id}
         categorias={categorias ?? []}
         produtos={produtosComDetalhes}
         tempoEntrega={tempoEntrega}
@@ -174,6 +201,16 @@ export default async function Home() {
           somenteRetiradaHoje ? "" : "xl:pr-[21rem]"
         }`}
       >
+        <nav aria-label="Cardápio por categoria" className="mx-auto mb-7 max-w-6xl border-b border-white/10 pb-6">
+          <h2 className="mb-3 font-bold text-yellow-400">Guetto Tabacaria e Distribuidora de Bebidas em Paranacity</h2>
+          <div className="flex flex-wrap gap-x-5 gap-y-3 text-sm">
+            {secoes.map(c => (
+              <a key={c.id} href={linkCategoria(c.nome)} className="text-zinc-200 underline underline-offset-4 hover:text-yellow-300">
+                {c.nome === "Erva para Terere" ? "Erva para tereré" : c.nome}
+              </a>
+            ))}
+          </div>
+        </nav>
         <div className="mx-auto grid max-w-6xl gap-6 text-sm text-zinc-300 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <p className="font-black text-yellow-400">
@@ -211,9 +248,10 @@ export default async function Home() {
           </div>
           <div>
             <p className="font-black text-yellow-400">Loja física</p>
-            <p className="mt-2">Paranacity - PR</p>
+            <p className="mt-2">Rua Guilherme de Almeida, 566, Vila Progresso, Paranacity - PR</p>
+            <a href={instagram} className="mt-2 block text-yellow-300 underline" target="_blank" rel="noreferrer">@guetto.tabacaria</a>
             <a
-              href="https://share.google/yohBwgZriRO6w4SWp"
+              href={mapa}
               target="_blank"
               rel="noreferrer"
               className="mt-2 inline-block rounded-lg border border-yellow-400/50 px-3 py-2 font-bold text-yellow-300 transition hover:bg-yellow-400/10"

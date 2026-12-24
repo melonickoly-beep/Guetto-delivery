@@ -401,6 +401,7 @@ export default function Catalogo({
   horarioFechamento,
   somenteRetiradaConfigurada,
   diasSemEntrega,
+  categoriaInicial = "mais-vendidos",
   categoriasMaisVendidas = [],
 }: {
   categorias: Categoria[];
@@ -410,6 +411,7 @@ export default function Catalogo({
   horarioFechamento: string;
   somenteRetiradaConfigurada: boolean;
   diasSemEntrega: string[];
+  categoriaInicial?: string;
   categoriasMaisVendidas?: string[];
 }) {
   const caixaImperioUltra = produtos.find(p => ehImperioUltra(p) && p.unidades_por_venda === 12);
@@ -425,7 +427,7 @@ export default function Catalogo({
       { itens: carrinho, indice: carrinho.indexOf(item) });
   };
   const categoriasOrdenadas = ordenarCategorias(categorias, categoriasMaisVendidas);
-  const [categoriaAtiva, setCategoriaAtiva] = useState<string | null>("mais-vendidos");
+  const [categoriaAtiva, setCategoriaAtiva] = useState<string | null>(categoriaInicial);
   const [busca, setBusca] = useState("");
   const filtrosAnterioresRef = useRef({ busca, categoriaAtiva });
   const [categoriasAbertas, setCategoriasAbertas] = useState(false);
@@ -1852,7 +1854,7 @@ export default function Catalogo({
       <div className="mb-3 rounded-2xl border border-white/10 bg-black/25 p-3 shadow-lg sm:p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="cardapio-title text-xl font-black uppercase sm:text-2xl">Cardápio</h2>
+            <h2 className="cardapio-title text-xl font-black uppercase sm:text-2xl">{!busca && nomeCategoriaPorId.get(categoriaAtiva ?? "") || "Cardápio"}</h2>
             <p className={"text-xs " + (atendimentoAberto ? "text-green-300" : "text-zinc-400")}>
               {atendimentoAberto ? somenteRetiradaHoje ? "Catálogo · compras presenciais" : "Aberto agora" : "Fechado agora"}
             </p>
